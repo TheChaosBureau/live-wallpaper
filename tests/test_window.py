@@ -81,8 +81,10 @@ def pump(until, seconds=5.0):
     context, deadline = GLib.MainContext.default(), time.monotonic() + seconds
     while not until():
         assert time.monotonic() < deadline, "the window never got there"
-        context.iteration(False)
-        time.sleep(0.005)
+        # Sleep only when GLib has no ready events. Sleeping after every
+        # dispatch can keep GTK frame events ahead of the preview's idle callback.
+        if not context.iteration(False):
+            time.sleep(0.005)
 
 
 @pytest.fixture
